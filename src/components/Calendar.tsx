@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { mockTasks } from "../mockData";
 import type { Task } from "../types";
 import AddTask from "./AddTask";
+import { supabase } from "../supabaseClient";
 
 function Calendar() {
     const [tasks, setTasks] = useState<Task[]>([]);
@@ -10,9 +11,22 @@ function Calendar() {
     );
     const [isModalOpen, setIsModalOpen] = useState(false);
 
+
+
     useEffect(() => {
-        setTasks(mockTasks);
+        const fetchTasks = async () => {
+            const {data, error} = await supabase.from('tasks').select('*');
+
+            if (error){
+                console.error("Error fetching tasks:", error)
+            }else if (data){
+                setTasks(data);
+            }
+        }
+        fetchTasks()
     }, []);
+
+
 
     const today = new Date();
     const currentDayOfWeek = today.getDay(); 
@@ -35,7 +49,7 @@ function Calendar() {
     const getDayName = (date: Date) => date.toLocaleDateString('en-US', { weekday: 'short' });
     const toISODate = (date: Date) => date.toISOString().split('T')[0];
 
-    const handleSaveTask = (taskData: any) => {
+    const handleSaveTask = async (taskData: any) => {
         const fullStartTime = `${selectedDate}T${taskData.startTime}:00`;
 
         const newTask: Task = {
@@ -47,6 +61,12 @@ function Calendar() {
         }
 
         setTasks([...tasks, newTask])
+
+        const {error} = await supabase.from('tasks').insert([newTask]);
+
+        if (error){
+            console.error("Error saving to database:", error);
+        }
     }
 
     return (

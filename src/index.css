@@ -1,19 +1,16 @@
 @import "tailwindcss";
 
 @theme {
-  /* Your custom colors */
   --color-main: #121212;
   --color-secondary: #9CA3AF;
   --color-accent: #8B5CF6;
   
-  /* Added these to create depth in dark mode */
   --color-surface: #1E1E1E;
   --color-surface-light: #2A2A2A;
   --color-text-light: #F3F4F6;
   --color-accent-hover: #7C3AED;
 }
 
-/* Set the default background and text for the whole app */
 body {
   background-color: var(--color-main);
   color: var(--color-text-light);
