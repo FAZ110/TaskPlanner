@@ -1,20 +1,28 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 
 interface AddTaskProps {
     isOpen: boolean
     onClose: () => void
     onSave: (taskData: any) => void
+    selectedDate: string;
 }
 
 
-function AddTask({isOpen, onClose, onSave}:AddTaskProps){
+function AddTask({isOpen, onClose, onSave, selectedDate}:AddTaskProps){
 
     const [formData, setFormData] = useState({
         title: '',
+        date: selectedDate,
         startTime: '09:00',
         durationMinutes: 60,
         color: 'border-blue-500'
     })
+
+    useEffect(() => {
+        if (isOpen){
+            setFormData(prev => ({...prev, date:selectedDate}))
+        }
+    }, [selectedDate, isOpen])
 
     if (!isOpen) return null;
 
@@ -27,25 +35,19 @@ function AddTask({isOpen, onClose, onSave}:AddTaskProps){
         }))
     }
 
-    interface FormData {
-        title: string;
-        startTime: string;
-        durationMinutes: number;
-        color: string;
-    }
+
 
     const handleSubmit = (e: React.FormEvent<HTMLFormElement>): void => {
         e.preventDefault();
         onSave(formData);
         onClose();
 
-        setFormData({ title: '', startTime: '09:00', durationMinutes: 60, color: 'border-blue-500' });
+        setFormData({ title: '', date: selectedDate, startTime: '09:00', durationMinutes: 60, color: 'border-blue-500' });
     }
 
 
 
     return (
-        // The Backdrop (Clicking this can close the modal)
         <div className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm flex justify-center items-center">
 
             {/* The Modal Form */}
@@ -62,6 +64,18 @@ function AddTask({isOpen, onClose, onSave}:AddTaskProps){
                         placeholder="What needs to be done?"
                         className="bg-transparent mt-1 text-text-light outline-none"
                         required
+                    />
+                </div>
+
+                <div className="flex flex-col border border-surface-light rounded-xl p-3 mb-4 bg-surface focus-within:border-accent transition-colors">
+                    <label className="text-xs text-secondary uppercase tracking-wider">Date</label>
+                    <input 
+                        name='date'
+                        type="date"
+                        value={formData.date}
+                        onChange={handleChange}
+                        className="bg-transparent mt-1 text-text-light outline-none"
+                        required 
                     />
                 </div>
                 

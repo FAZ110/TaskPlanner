@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { mockTasks } from "../mockData";
 import type { Task } from "../types";
 import AddTask from "./AddTask";
 import { supabase } from "../supabaseClient";
@@ -10,6 +9,7 @@ function Calendar() {
         new Date().toISOString().split('T')[0]
     );
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const [weekOffset, setWeekOffset] = useState(0);
 
 
 
@@ -33,7 +33,8 @@ function Calendar() {
     const distanceToMonday = currentDayOfWeek === 0 ? -6 : 1 - currentDayOfWeek;
     
     const startOfWeek = new Date(today);
-    startOfWeek.setDate(today.getDate() + distanceToMonday);
+
+    startOfWeek.setDate(today.getDate() + distanceToMonday+(weekOffset*7));
 
     const weekDates: Date[] = [];
     for (let i = 0; i < 7; i++) {
@@ -50,7 +51,7 @@ function Calendar() {
     const toISODate = (date: Date) => date.toISOString().split('T')[0];
 
     const handleSaveTask = async (taskData: any) => {
-        const fullStartTime = `${selectedDate}T${taskData.startTime}:00`;
+        const fullStartTime = `${taskData.date}T${taskData.startTime}:00`;
 
         const newTask: Task = {
             id: crypto.randomUUID(),
@@ -72,10 +73,38 @@ function Calendar() {
     return (
         <div className="max-w-6xl mx-auto p-4 md:p-8 flex flex-col lg:flex-row gap-8 items-start min-h-screen">
             
-            {/* LEFT COLUMN: Calendar Navigation */}
             <div className="w-full lg:w-80 shrink-0 bg-surface p-6 rounded-2xl shadow-xl border border-surface-light">
-                <header className="text-xl mb-6 text-center font-bold text-text-light">
-                    {today.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+                <header className="flex items-center justify-between mb-6">
+                    <button className="p-2 hover:bg-surface-light rounded-lg text-secondary hover:text-text-light transition-colors cursor-pointer"
+                    onClick={() => setWeekOffset(prev => prev-1)}>
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
+                    </button>
+                    
+                    <div className="flex flex-col items-center">
+                        <h2 className="font-bold">
+                            {startOfWeek.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+                        </h2>
+
+                        {weekOffset !== 0 && 
+
+                            <button className="text-xs text-accent hover:text-accent-hover mt-1 font-medium cursor-pointer transition-colors"
+                                onClick={() => {
+                                    setWeekOffset(0);
+                                    setSelectedDate(new Date().toISOString().split('T')[0])
+                                }}
+                                >
+                                Go back to Today
+                            </button>
+                        
+                        }
+
+                    </div>
+                    
+
+                    <button className="p-2 hover:bg-surface-light rounded-lg text-secondary hover:text-text-light transition-colors cursor-pointer"
+                    onClick={() => setWeekOffset(prev => prev + 1)}>
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
+                    </button>
                 </header>
 
                 <div className="grid grid-cols-7 gap-1 lg:grid-cols-2 lg:gap-3">
@@ -167,6 +196,7 @@ function Calendar() {
                 isOpen={isModalOpen} 
                 onClose={() => setIsModalOpen(false)} 
                 onSave={handleSaveTask} 
+                selectedDate={selectedDate}
             />
 
         </div>
