@@ -6,5 +6,5 @@ export type Task = {
     startTime: string
     durationMinutes: number
     color: string
-
+    isCompleted: boolean;
 }

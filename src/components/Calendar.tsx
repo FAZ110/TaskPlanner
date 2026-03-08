@@ -10,6 +10,7 @@ function Calendar() {
         new Date().toISOString().split('T')[0]
     );
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const [taskToEdit, setTaskToEdit] = useState<Task | null>(null)
     const [weekOffset, setWeekOffset] = useState(0);
 
 
@@ -54,21 +55,66 @@ function Calendar() {
     const handleSaveTask = async (taskData: any) => {
         const fullStartTime = `${taskData.date}T${taskData.startTime}:00`;
 
+        if (taskToEdit){
+            const updatedTask = {
+                ...taskToEdit,
+                title: taskData.title,
+                startTime: fullStartTime,
+                durationMinutes: Number(taskData.durationMinutes),
+                color: taskData.color,
+            };
+
+            setTasks(prevTasks => prevTasks.map(task => 
+                task.id === updatedTask.id ? updatedTask : task
+            ))
+
+            const { error } = await supabase.from('tasks')
+                .update(updatedTask)
+                .eq('id', updatedTask.id);
+                
+            if (error) console.error("Error updating task:", error);
+        }else{
+            
         const newTask: Task = {
-            id: crypto.randomUUID(),
-            title: taskData.title,
-            startTime: fullStartTime,
-            durationMinutes: Number(taskData.durationMinutes),
-            color: taskData.color,
+                id: crypto.randomUUID(),
+                title: taskData.title,
+                startTime: fullStartTime,
+                durationMinutes: Number(taskData.durationMinutes),
+                color: taskData.color,
+                isCompleted: false
+            }
+            setTasks([...tasks, newTask])
+
+            const { error } = await supabase.from('tasks').insert([newTask]);
+            if (error) console.error("Error saving to database:", error);
         }
 
-        setTasks([...tasks, newTask])
+        setTaskToEdit(null)
+        
+    }
 
-        const {error} = await supabase.from('tasks').insert([newTask]);
+    const handleDeleteTask = async (id: string) => {
+        setTasks(prev => prev.filter(task => task.id !== id));
 
-        if (error){
-            console.error("Error saving to database:", error);
-        }
+        const {error} = await supabase.from('tasks').delete().eq('id', id);
+        if (error) console.error('Error deleting task:', error);
+    }
+
+    const handleToggleComplete = async (taskToToggle: Task) => {
+        const updatedStatus = !taskToToggle.isCompleted;
+
+        setTasks(prev => prev.map(task => 
+            task.id === taskToToggle.id ? {...task, isCompleted: updatedStatus}: task
+        ))
+
+        const {error} = await supabase.from('tasks').update({isCompleted: updatedStatus}).eq('id', taskToToggle.id)
+
+        if (error) console.error('Error updating task status:', error)
+    }   
+
+    const handleEditTask = (taskToEdit: Task) => {
+        setTaskToEdit(taskToEdit);
+        setIsModalOpen(true)
     }
 
     return (
@@ -159,7 +205,13 @@ function Calendar() {
                 <div className="space-y-4">
                     {selectedDayTasks.length > 0 ? (
                         selectedDayTasks.map(task => (
-                            <TaskCard key={task.id} task={task}/>
+                            <TaskCard 
+                            key={task.id} 
+                            task={task}
+                            onDelete={handleDeleteTask}
+                            onToggleComplete={handleToggleComplete}
+                            onEdit={handleEditTask}
+                            />
                             
                         ))
                     ) : (
@@ -178,9 +230,10 @@ function Calendar() {
 
             <AddTask 
                 isOpen={isModalOpen} 
-                onClose={() => setIsModalOpen(false)} 
+                onClose={() => {setIsModalOpen(false); setTaskToEdit(null)}} 
                 onSave={handleSaveTask} 
                 selectedDate={selectedDate}
+                taskToEdit={taskToEdit}
             />
 
         </div>

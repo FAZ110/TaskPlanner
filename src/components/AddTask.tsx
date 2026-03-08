@@ -1,14 +1,17 @@
 import React, { useEffect, useState } from "react";
+import type { Task } from "../types";
 
 interface AddTaskProps {
     isOpen: boolean
     onClose: () => void
     onSave: (taskData: any) => void
     selectedDate: string;
+    taskToEdit: Task | null;
 }
 
 
-function AddTask({isOpen, onClose, onSave, selectedDate}:AddTaskProps){
+
+function AddTask({isOpen, onClose, onSave, selectedDate, taskToEdit}:AddTaskProps){
 
     const [formData, setFormData] = useState({
         title: '',
@@ -19,10 +22,29 @@ function AddTask({isOpen, onClose, onSave, selectedDate}:AddTaskProps){
     })
 
     useEffect(() => {
-        if (isOpen){
-            setFormData(prev => ({...prev, date:selectedDate}))
+        if (isOpen) {
+            if (taskToEdit) {
+                const [datePart, timePart] = taskToEdit.startTime.split('T');
+                const timeOnly = timePart.substring(0, 5); // Gets just "09:30"
+
+                setFormData({
+                    title: taskToEdit.title,
+                    date: datePart,
+                    startTime: timeOnly,
+                    durationMinutes: taskToEdit.durationMinutes,
+                    color: taskToEdit.color
+                });
+            } else {
+                setFormData({ 
+                    title: '', 
+                    date: selectedDate, 
+                    startTime: '09:00', 
+                    durationMinutes: 60, 
+                    color: 'border-blue-500' 
+                });
+            }
         }
-    }, [selectedDate, isOpen])
+    }, [selectedDate, isOpen, taskToEdit])
 
     if (!isOpen) return null;
 
@@ -52,7 +74,7 @@ function AddTask({isOpen, onClose, onSave, selectedDate}:AddTaskProps){
 
             {/* The Modal Form */}
             <form onSubmit={handleSubmit} className="z-50 bg-main w-full max-w-md rounded-2xl p-6 border border-surface-light shadow-2xl">
-                <header className="font-bold text-2xl text-center mb-6 text-text-light">Add New Task</header>
+                <header className="font-bold text-2xl text-center mb-6 text-text-light">{taskToEdit ? 'Edit Task' : 'Add new Task'}</header>
 
                 <div className="flex flex-col border border-surface-light rounded-xl p-3 mb-4 bg-surface focus-within:border-accent transition-colors">
                     <label className="text-xs text-secondary uppercase tracking-wider">Title</label>
