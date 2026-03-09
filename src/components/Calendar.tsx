@@ -5,6 +5,8 @@ import { supabase } from "../supabaseClient";
 import TaskCard from "./TaskCard";
 import { DndContext, pointerWithin ,type DragEndEvent } from "@dnd-kit/core";
 import DropZone from "./DropZone";
+import ProgressBar from "./ProgressBar";
+import toast from "react-hot-toast";
 
 function Calendar() {
     const [tasks, setTasks] = useState<Task[]>([]);
@@ -14,6 +16,7 @@ function Calendar() {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [taskToEdit, setTaskToEdit] = useState<Task | null>(null)
     const [weekOffset, setWeekOffset] = useState(0);
+    const [isLoadingTasks, setIsLoadingTasks] = useState(true);
 
 
 
@@ -26,6 +29,8 @@ function Calendar() {
             }else if (data){
                 setTasks(data);
             }
+
+            setIsLoadingTasks(false)
         }
         fetchTasks()
     }, []);
@@ -76,7 +81,11 @@ function Calendar() {
                 .update(updatedTask)
                 .eq('id', updatedTask.id);
                 
-            if (error) console.error("Error updating task:", error);
+            if (error) {
+                console.error("Error updating task:", error);
+            }else{
+                toast.success("Task updated!")
+            }
         }else{
 
         const newTask: Task = {
@@ -90,7 +99,11 @@ function Calendar() {
             setTasks([...tasks, newTask])
 
             const { error } = await supabase.from('tasks').insert([newTask]);
-            if (error) console.error("Error saving to database:", error);
+            if (error){
+                console.error("Error saving to database:", error);
+            }else{
+                toast.success("Task added!")
+            }
         }
 
         setTaskToEdit(null)
@@ -103,7 +116,11 @@ function Calendar() {
         setTasks(prev => prev.filter(task => task.id !== id));
 
         const {error} = await supabase.from('tasks').delete().eq('id', id);
-        if (error) console.error('Error deleting task:', error);
+        if (error){
+            console.error('Error deleting task:', error);
+        }else{
+            toast.success("Task deleted.", { icon: '🗑️' });
+        }
     }
 
     const handleToggleComplete = async (taskToToggle: Task) => {
@@ -115,7 +132,15 @@ function Calendar() {
 
         const {error} = await supabase.from('tasks').update({isCompleted: updatedStatus}).eq('id', taskToToggle.id)
 
-        if (error) console.error('Error updating task status:', error)
+        if (error){
+            console.error('Error updating task status:', error)
+        }else{
+
+            if(updatedStatus === true){
+                toast.success("Great job!", { icon: '🎉' });
+
+            }
+        }
     }   
 
     const handleEditTask = (taskToEdit: Task) => {
@@ -226,15 +251,24 @@ function Calendar() {
                         <span className="text-lg leading-none">+</span> Add Task
                     </button>
                 </div>
+
+                <ProgressBar 
+                    tasks={selectedDayTasks}
+                />
                 
-                {/* 🚨 THE DRAG AND DROP WRAPPER */}
                 <DndContext 
                 onDragEnd={handleDragEnd}
                 collisionDetection={pointerWithin}
                 >
                     
                     <div className="space-y-4 flex-1 mb-8">
-                        {selectedDayTasks.length > 0 ? (
+                        {isLoadingTasks ? (
+                            <div className="animate-pulse space-y-4">
+                                <div className="h-20 bg-surface-light rounded-xl w-full"></div>
+                                <div className="h-20 bg-surface-light rounded-xl w-full opacity-70"></div>
+                                <div className="h-20 bg-surface-light rounded-xl w-full opacity-40"></div>
+                            </div>
+                        ) : selectedDayTasks.length > 0 ? (
                             selectedDayTasks.map(task => (
                                 <TaskCard 
                                     key={task.id} 
