@@ -1,4 +1,6 @@
 import type { Task } from "../types"
+import { useDraggable } from "@dnd-kit/core"
+import { CSS } from "@dnd-kit/utilities"
 
 
 type TaskCardProp = {
@@ -10,13 +12,36 @@ type TaskCardProp = {
 
 function TaskCard({task, onDelete, onToggleComplete, onEdit}:TaskCardProp){
 
+    const {attributes, listeners, setNodeRef, transform, isDragging} = useDraggable({
+        id: task.id,
+        data: {task}
+    })
+
+    const style = {
+        transform: CSS.Translate.toString(transform),
+        opacity: isDragging ? 0.6 : 1,
+        zIndex: isDragging ? 50 : 'auto',
+    }
+
     const timeMatch = task.startTime.match(/T(\d{2}:\d{2})/);
     const timeString = timeMatch ? timeMatch[1] : '';
 
     return (
-        <div className={`p-4 rounded-xl bg-surface-light border-l-4 ${task.color} flex justify-between items-center group transition-all hover:bg-surface-light/80 ${task.isCompleted ? 'opacity-50 grayscale' : ''}`}>
+
+        <div 
+        ref={setNodeRef}
+        style={style}
+        className={`p-4 rounded-xl bg-surface-light border-l-4 ${task.color} flex justify-between items-center group transition-all hover:bg-surface-light/80 ${task.isCompleted ? 'opacity-50 grayscale' : ''}`}>
             
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 w-full">
+                <div 
+                    {...attributes} 
+                    {...listeners}
+                    className="mt-1 cursor-grab active:cursor-grabbing text-secondary hover:text-text-light touch-action-none"
+                >
+                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8h16M4 16h16" /></svg>
+                </div>
+
                 <input 
                     type="checkbox" 
                     checked={task.isCompleted}
@@ -24,7 +49,7 @@ function TaskCard({task, onDelete, onToggleComplete, onEdit}:TaskCardProp){
                     className="mt-1 w-5 h-5 accent-accent cursor-pointer"
                 />
                 
-                <div>
+                <div className="flex-1">
                     <h3 className={`font-bold text-text-light ${task.isCompleted ? 'line-through' : ''}`}>
                         {task.title}
                     </h3>

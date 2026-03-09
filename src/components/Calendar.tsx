@@ -3,6 +3,8 @@ import type { Task } from "../types";
 import AddTask from "./AddTask";
 import { supabase } from "../supabaseClient";
 import TaskCard from "./TaskCard";
+import { DndContext, pointerWithin ,type DragEndEvent } from "@dnd-kit/core";
+import DropZone from "./DropZone";
 
 function Calendar() {
     const [tasks, setTasks] = useState<Task[]>([]);
@@ -49,6 +51,8 @@ function Calendar() {
         task.startTime.startsWith(selectedDate)
     );
 
+    selectedDayTasks.sort((a,b) => Date.parse(a.startTime) - Date.parse(b.startTime))
+
     const getDayName = (date: Date) => date.toLocaleDateString('en-US', { weekday: 'short' });
     const toISODate = (date: Date) => date.toISOString().split('T')[0];
 
@@ -74,7 +78,7 @@ function Calendar() {
                 
             if (error) console.error("Error updating task:", error);
         }else{
-            
+
         const newTask: Task = {
                 id: crypto.randomUUID(),
                 title: taskData.title,
@@ -92,6 +96,8 @@ function Calendar() {
         setTaskToEdit(null)
         
     }
+
+
 
     const handleDeleteTask = async (id: string) => {
         setTasks(prev => prev.filter(task => task.id !== id));
@@ -116,6 +122,27 @@ function Calendar() {
         setTaskToEdit(taskToEdit);
         setIsModalOpen(true)
     }
+
+    const handleDragEnd = (event: DragEndEvent) => {
+        const { active, over } = event;
+
+        // If they drop it in empty space, do nothing
+        if (!over) return; 
+
+        const draggedTask = active.data.current?.task as Task;
+
+        // If dropped in Trash, delete it
+        if (over.id === 'trash-zone') {
+            handleDeleteTask(draggedTask.id);
+        }
+        
+        // If dropped in Done, toggle it complete
+        if (over.id === 'done-zone') {
+            if (!draggedTask.isCompleted) {
+                handleToggleComplete(draggedTask);
+            }
+        }
+    };
 
     return (
         <div className="max-w-6xl mx-auto p-4 md:p-8 flex flex-col lg:flex-row gap-8 items-start min-h-screen">
@@ -183,8 +210,8 @@ function Calendar() {
                 </div>
             </div>
 
-            <div className="w-full flex-1 bg-surface p-6 rounded-2xl shadow-xl border border-surface-light">
-                
+            {/* RIGHT COLUMN */}
+            <div className="w-full flex-1 bg-surface p-6 rounded-2xl shadow-xl border border-surface-light flex flex-col">
                 <div className="flex justify-between items-center mb-6 border-b border-surface-light pb-4">
                     <h2 className="text-xl font-semibold text-text-light flex items-center gap-3">
                         Schedule
@@ -192,7 +219,6 @@ function Calendar() {
                             {new Date(selectedDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                         </span>
                     </h2>
-                    
                     <button 
                         onClick={() => setIsModalOpen(true)}
                         className="bg-accent hover:bg-accent-hover text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors cursor-pointer shadow-lg shadow-accent/20 flex items-center gap-2"
@@ -201,31 +227,46 @@ function Calendar() {
                     </button>
                 </div>
                 
-                {/* Task List Rendering */}
-                <div className="space-y-4">
-                    {selectedDayTasks.length > 0 ? (
-                        selectedDayTasks.map(task => (
-                            <TaskCard 
-                            key={task.id} 
-                            task={task}
-                            onDelete={handleDeleteTask}
-                            onToggleComplete={handleToggleComplete}
-                            onEdit={handleEditTask}
-                            />
-                            
-                        ))
-                    ) : (
-                        <div className="text-center py-12 flex flex-col items-center">
-                            <div className="w-16 h-16 bg-surface-light rounded-full flex items-center justify-center mb-4 text-accent">
-                                <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                                </svg>
+                {/* 🚨 THE DRAG AND DROP WRAPPER */}
+                <DndContext 
+                onDragEnd={handleDragEnd}
+                collisionDetection={pointerWithin}
+                >
+                    
+                    <div className="space-y-4 flex-1 mb-8">
+                        {selectedDayTasks.length > 0 ? (
+                            selectedDayTasks.map(task => (
+                                <TaskCard 
+                                    key={task.id} 
+                                    task={task}
+                                    onDelete={handleDeleteTask}
+                                    onToggleComplete={handleToggleComplete}
+                                    onEdit={handleEditTask}
+                                />
+                            ))
+                        ) : (
+                            <div className="text-center py-12 flex flex-col items-center">
+                                <p className="text-secondary font-medium">No tasks scheduled.</p>
                             </div>
-                            <p className="text-secondary font-medium">No tasks scheduled.</p>
-                            <p className="text-sm text-secondary/70 mt-1">Enjoy your free time!</p>
-                        </div>
-                    )}
-                </div>
+                        )}
+                    </div>
+
+                    {/* 🚨 THE DROPZONES */}
+                    <div className="grid grid-cols-2 gap-4 mt-auto pt-6 border-t border-surface-light">
+                        <DropZone 
+                            id="done-zone" 
+                            title="Drag to Complete" 
+                            colorClass="green-500"
+                            icon={<svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /></svg>}
+                        />
+                        <DropZone 
+                            id="trash-zone" 
+                            title="Drag to Trash" 
+                            colorClass="red-500"
+                            icon={<svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>}
+                        />
+                    </div>
+                </DndContext>
             </div>
 
             <AddTask 
